@@ -57,6 +57,8 @@ def fit_big(text, maxsize=128):
 
 
 def durations(spec):
+    if spec.get("_vo"):
+        return [r["dur"] for r in spec["_vo"]]
     out = []
     for i, sc in enumerate(spec["scenes"]):
         words = len(sc.get("text", "").split())
@@ -146,8 +148,10 @@ def compose(spec, durs, fig_dir, out_dir, only=None):
                 if k < 1: bl.putalpha(bl.getchannel("A").point(lambda v: int(v * k)))
                 frame.paste(bl, ((W - bl.width) // 2, y0 + (big_layer.height - bl.height) // 2), bl)
             step = min(0.11, 1.5 / max(1, len(words)))
+            vt = spec["_vo"][idx]["times"] if spec.get("_vo") else None
             for i, (x, y, w) in enumerate(words):
-                k = ease((t - 0.2 - i * step) / 0.22)
+                st = (vt[i] - 0.08) if vt and i < len(vt) else (0.2 + i * step)
+                k = ease((t - st) / 0.18)
                 if k <= 0: continue
                 col = accent if "*" in w else (242, 244, 250)
                 fd.text((x, y + (1 - k) * 22), w.replace("*", ""), font=body, fill=col + (int(255 * k),))
@@ -181,9 +185,12 @@ def film(spec, durs, fig_dir, accent_hex):
 
 
 def render(spec, out):
-    durs = durations(spec)
     accent = ACCENTS.get(spec["category"], (120, 160, 255))
     work = tempfile.mkdtemp(prefix="tt_")
+    if spec.get("voice"):
+        import voice
+        spec["_vo"] = voice.make(spec, work)
+    durs = durations(spec)
     fig_dir = os.path.join(work, "fig")
     film(spec, durs, fig_dir, accent)
     parts = compose(spec, durs, fig_dir, work)
@@ -198,14 +205,18 @@ def render(spec, out):
         cuts.append(round(t, 3))
         if "ding" in sc: dings.append(round(t + sc["ding"], 3))
         t += d
-    plan = {"duration": round(t, 3), "cuts": cuts, "dings": dings, "seed": abs(hash(spec["topic"])) % 1000}
+    import zlib
+    plan = {"duration": round(t, 3), "cuts": cuts, "dings": dings, "seed": zlib.crc32(spec["topic"].encode()) % 1000}
+    if spec.get("_vo"):
+        import voice
+        plan["voice"] = voice.track(spec["_vo"], durs, os.path.join(work, "voice.wav"))
     json.dump(plan, open(os.path.join(work, "plan.json"), "w"))
     wav = os.path.join(work, "mix.wav")
     subprocess.run([sys.executable, os.path.join(HERE, "soundtrack.py"), os.path.join(work, "plan.json"), wav], check=True,
                    env={**os.environ, "AUDIO_KIT": os.path.join(HERE, "audio")})
     tmp_out = out + ".tmp.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", joined, "-i", wav, "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", tmp_out], check=True)
+                    "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", tmp_out], check=True)
     os.rename(tmp_out, out)
     dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out]))
     shutil.rmtree(work, ignore_errors=True)
@@ -213,6 +224,7 @@ def render(spec, out):
 
 
 def still(spec, scene, t, out_jpg):
+    spec.pop("voice", None)
     durs = durations(spec)
     accent = ACCENTS.get(spec["category"], (120, 160, 255))
     work = tempfile.mkdtemp(prefix="tts_"); fig_dir = os.path.join(work, "fig"); os.makedirs(fig_dir)

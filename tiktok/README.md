@@ -29,8 +29,19 @@ Videonun ortasında, konuyu gerçek bir makine olarak anlatan hareketli bir **an
 - Bilgiler önce web'de doğrulanır. Sayılar kaynağa dayanır.
 - `outro_next` = yarının konusu. Ertesi gün bu konu kullanılır.
 
+## Seslendirme (3 günde 1)
+- Kural: `(bugün - 2026-12-06) gün sayısı % 3 == 0` olan günler sesli olur (6, 9, 12, 15 Aralık ...). Kullanıcı bunun dışında bir gün sesli isterse o gün de sesli yapılır.
+- Sesli günde spec'e `"voice": {"voice_id": "nPczCjzI2devNBz1zQrb", "name": "Brian", "speed": 1.05}` eklenir. Gerisini `make_video.py` yapar:
+  her sahne ayrı seslendirilir, sahne süreleri sese göre ayarlanır, kelimeler söylendikleri anda belirir, müzik konuşma sırasında kısılır ve ses seviyesi -14 LUFS'a çekilir.
+- Bir sahnede ekrandaki metinden farklı bir şey söylenecekse o sahneye `"say": "..."` alanı eklenir.
+- Ses, Supabase'deki `tts` Edge Function üzerinden üretilir (`tts_client.py`). ElevenLabs anahtarı Vault'ta (`elevenlabs_api_key`) durur. **Anahtar asla okunmaz ve yazdırılmaz.**
+- `tts_client.py` için `SUPABASE_ANON_KEY` ortam değişkeni gerekir. Bu değer her çalıştırmada Supabase MCP `get_publishable_keys` aracıyla alınır (legacy anon). **Repoya yazılmaz.**
+- Fonksiyonun sınırları: istek başına 1500 karakter, 24 saatte en fazla 30 çağrı ve 20.000 karakter.
+- Ücretsiz ElevenLabs planında yalnızca hazır sesler kullanılabilir (kütüphane sesleri, örneğin Atakan, ücretli plan ister).
+- Gereken ağ izinleri: `api.elevenlabs.io` ve `vuchrpnttallvaikprtp.supabase.co`.
+
 ## Veritabanı (Supabase proje `vuchrpnttallvaikprtp`, tablo `public.tiktok_videos`)
-`video_date (unique), category, topic, hook, script, caption, hashtags[], duration_seconds, file_name, status (hazir|paylasildi|atlandi), posted_at, views, likes, notes`
+`video_date (unique), category, topic, hook, script, caption, hashtags[], duration_seconds, file_name, status (hazir|paylasildi|atlandi), posted_at, views, likes, notes, voiced, voice_name`
 - Yeni konu seçmeden önce eski konulara bakılır: `select topic from tiktok_videos order by video_date desc`. Aynı konu tekrar edilmez.
 - Dünkü kaydın `notes` alanındaki "sıradaki:" konusu bugünün konusudur.
 

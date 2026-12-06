@@ -18,6 +18,21 @@ PROGS = [
 ]
 
 
+def load_mono(path, n):
+    import wave
+    with wave.open(path) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float) / 32768
+        assert w.getframerate() == SR, "ses örnekleme hızı uyuşmuyor"
+    out = np.zeros(n); out[:min(n, len(x))] = x[:n]
+    return out
+
+
+def norm_gain(x, target):
+    from dsp import integrated
+    cur = integrated(x)
+    return dbg(target - cur) if np.isfinite(cur) else 1.0
+
+
 def build(plan):
     dur = plan["duration"]; r = rng(plan.get("seed", 1))
     prog = PROGS[plan.get("seed", 1) % len(PROGS)]
@@ -46,8 +61,19 @@ def build(plan):
         place(sfx, I.glock(I.m2f(95), vel=0.3, r=r, dur=0.9), d + 0.07, 0.4)
     ir = make_ir(1.4, 3)
     music = 0.8 * music + 0.2 * convolve_st(music, ir)[:, :music.shape[1]]
-    mix = music * 1.0 + sfx * 0.7
-    mix = mix[:, :ns(dur)]
+    music = music[:, :ns(dur)]; sfx = sfx[:, :ns(dur)]
+    if plan.get("voice"):
+        vo = load_mono(plan["voice"], music.shape[1])
+        # konuşma varken müziği ~11 dB kıs (yumuşak zarf), efektleri hafiflet
+        e = np.abs(vo)
+        win = ns(0.25); env = np.convolve(e, np.ones(win) / win, mode="same")
+        talk = np.clip(env / (np.percentile(env[env > 1e-4], 60) + 1e-9), 0, 1) if (env > 1e-4).any() else env * 0
+        sm = ns(0.18); talk = np.convolve(talk, np.ones(sm) / sm, mode="same")
+        duck = 10 ** (-11 * talk / 20)
+        vo = norm_to(vo, -16.0, "integrated")
+        mix = music * norm_gain(music, -22.0) * duck[None, :] + sfx * 0.45 + vo[None, :]
+    else:
+        mix = music * 1.0 + sfx * 0.7
     n = mix.shape[1]; fo = ns(1.2)
     mix[:, n - fo:] *= np.linspace(1, 0, fo)[None, :]
     mix = norm_to(mix, -15.0, "integrated")
