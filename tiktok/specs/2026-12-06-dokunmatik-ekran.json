@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-06",
+  "category": "teknoloji",
+  "topic": "Dokunmatik ekran parmağını nasıl algılar?",
+  "figure": "figures/touchscreen/figure.html",
+  "scenes": [
+    {"big": "DOKUN", "text": "Ekrana dokunduğunda cama değil, bir *elektrik* *alanına* dokunuyorsun.",
+     "fig": {"mode": "touch", "c": 2, "r": 1}, "ding": 1.15},
+    {"big": "ITO IZGARA", "text": "Camın altında gözle görülmeyen, *şeffaf* metal çizgilerden bir ızgara var.",
+     "fig": {"mode": "charge", "c": 2, "r": 1}},
+    {"big": "SATIR × SÜTUN", "text": "Satırlarla sütunlar ince bir yalıtkanla ayrılır. Her kesişim minik bir *kondansatör* gibi yük tutar.",
+     "fig": {"mode": "charge", "c": 4, "r": 3}},
+    {"big": "PARMAK = İLETKEN", "text": "Parmağın elektriği iletir. Dokunduğun noktadaki yükün bir kısmını *kendine* *çeker*.",
+     "fig": {"mode": "touch", "c": 5, "r": 3}, "ding": 1.15},
+    {"big": "SANİYEDE YÜZLERCE", "text": "Çip satırları tek tek tarar ve sinyalin düştüğü noktayı *saniyede* *yüzlerce* kez bulur.",
+     "fig": {"mode": "scan", "c": 2, "r": 4}, "ding": 1.15},
+    {"big": "ELDİVEN?", "text": "Kumaş eldiven elektriği iletmez. Bu yüzden kışın ekran seni *duymaz*.",
+     "fig": {"mode": "glove", "c": 4, "r": 2}}
+  ],
+  "outro_next": "Mikrodalga yemeği nasıl ısıtır?",
+  "caption": "Telefonuna her dokunduğunda aslında küçük bir elektrik devresini bozuyorsun 👆⚡ Eldivenle neden çalışmadığını biliyor muydun?",
+  "hashtags": ["bilgi", "teknoloji", "dokunmatikekran", "nasılçalışır", "bilim", "öğren", "keşfet", "fyp"]
+}
