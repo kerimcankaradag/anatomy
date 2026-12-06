@@ -45,7 +45,7 @@ def scene_texts(spec):
         out.append((sc["text"], sc.get("say") or sc["text"].replace("*", "")))
     nxt = spec.get("outro_next")
     disp = f"Yarın: *{nxt}*" if nxt else "Her gün yeni bir bilgi."
-    out.append((disp, f"Takip et! Yarın: {nxt}" if nxt else "Takip et, her gün yeni bir bilgi."))
+    out.append((disp, f"İçini Gör'ü takip et! Yarın: {nxt}" if nxt else "İçini Gör'ü takip et!"))
     return out
 
 

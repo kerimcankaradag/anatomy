@@ -30,6 +30,9 @@ ACCENTS = {"bilim": (64, 224, 208), "teknoloji": (255, 176, 59)}
 LEFT, RIGHT = 80, 960
 TEXT_TOP, TEXT_BOTTOM = 270, 730
 FIG_W, FIG_Y = 960, 760          # çizim kartı: 60..1020 x, 760..~1590
+BRAND = json.load(open(os.path.join(HERE, "brand.json")))
+F_FIG = font("Inter-Bold.otf", 34)
+F_HANDLE = font("Inter-SemiBold.otf", 34)
 ENC = ["-c:v", "libx264", "-crf", "19", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", str(FPS)]
 
 
@@ -115,6 +118,9 @@ def chrome(fd, spec, accent, idx, n, t, dur):
     cw = fd.textlength(chip, font=F_CHIP)
     fd.rounded_rectangle([LEFT, 160, LEFT + cw + 44, 220], 30, fill=accent + (36,), outline=accent + (200,), width=3)
     fd.text((LEFT + 22, 170), chip, font=F_CHIP, fill=accent)
+    if spec.get("fig_no"):
+        lab = f"{BRAND['series'].upper()} {spec['fig_no']}"
+        fd.text((RIGHT - fd.textlength(lab, font=F_FIG), 172), lab, font=F_FIG, fill=(242, 244, 250, 235))
 
 
 def compose(spec, durs, fig_dir, out_dir, only=None):
@@ -142,6 +148,13 @@ def compose(spec, durs, fig_dir, out_dir, only=None):
             frame.paste(fig, ((W - FIG_W) // 2, FIG_Y))
             fd = ImageDraw.Draw(frame, "RGBA")
             chrome(fd, spec, accent, idx, n, t, dur)
+            wm = f"{BRAND['name']}  ·  {BRAND['handle']}"
+            fd.text(((W - fd.textlength(wm, font=F_HANDLE)) / 2, FIG_Y + fig.height + 22), wm, font=F_HANDLE, fill=(160, 166, 182, 200))
+            if sc.get("_outro"):
+                k = ease((t - 0.5) / 0.4)
+                if k > 0:
+                    h = BRAND["handle"]; fh = font("InterDisplay-ExtraBold.otf", 56)
+                    fd.text(((W - fd.textlength(h, font=fh)) / 2, TEXT_BOTTOM - 62 + (1 - k) * 16), h, font=fh, fill=(242, 244, 250, int(255 * k)))
             if big_layer is not None:
                 k = ease(t / 0.4); s = 0.7 + 0.3 * k
                 bl = big_layer.resize((max(1, int(W * s)), max(1, int(big_layer.height * s))), Image.LANCZOS)
@@ -168,6 +181,10 @@ def compose(spec, durs, fig_dir, out_dir, only=None):
     return parts
 
 
+def fig_label(spec):
+    return f"{BRAND['series']} {spec['fig_no']}" if spec.get("fig_no") else None
+
+
 def fig_beats(spec, durs):
     beats, t = [], 0.0
     for sc, d in zip(spec["scenes"], durs):
@@ -181,7 +198,7 @@ def film(spec, durs, fig_dir, accent_hex):
     beats = fig_beats(spec, durs)
     page = os.path.join(HERE, spec["figure"])
     from urllib.parse import quote
-    film_page(page, fig_dir, sum(durs), scale=FIG_W / 650, hash_=quote(json.dumps(beats)), accent='#%02x%02x%02x' % accent_hex)
+    film_page(page, fig_dir, sum(durs), scale=FIG_W / 650, hash_=quote(json.dumps(beats)), accent='#%02x%02x%02x' % accent_hex, fig_label=fig_label(spec))
 
 
 def render(spec, out):
@@ -232,7 +249,7 @@ def still(spec, scene, t, out_jpg):
     from urllib.parse import quote
     gt = sum(durs[:scene]) + t
     n = int(round(gt * FPS))
-    shoot(os.path.join(HERE, spec["figure"]), os.path.join(fig_dir, f"f{n:05d}.jpg"), gt, scale=FIG_W / 650, accent='#%02x%02x%02x' % accent,
+    shoot(os.path.join(HERE, spec["figure"]), os.path.join(fig_dir, f"f{n:05d}.jpg"), gt, scale=FIG_W / 650, accent='#%02x%02x%02x' % accent, fig_label=fig_label(spec),
           hash_=quote(json.dumps(fig_beats(spec, durs))))
     fr = compose_single(spec, durs, fig_dir, scene, t, n)
     fr.save(out_jpg, quality=90)

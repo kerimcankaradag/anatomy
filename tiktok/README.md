@@ -5,6 +5,12 @@ Videonun ortasında, konuyu gerçek bir makine olarak anlatan hareketli bir **an
 Üstünde sahne sahne yazılar, altında da **video-skilleri / cartoon-3d-short** ses kitiyle sentezlenen
 özgün müzik ve efektler (lisans sorunu yok) yer alır. Kayıtlar Supabase'de tutulur.
 
+## Marka ve seri
+- Sayfanın adı **İçini Gör**, kullanıcı adı **@icinigor** (`brand.json`). Kullanıcı adı değişirse yalnızca `brand.json` dosyası güncellenir.
+- Her video bir seri numarası alır: **Fig. N**. N = veritabanındaki en büyük `fig_no` + 1. İlk video Fig. 1'dir (2026-12-06). Spec dosyasında `"fig_no": N` alanı bulunur.
+- Videoda sağ üstte "FIG. N", çizim kartının köşesinde "Fig. N", çizimin altında "İçini Gör · @icinigor" yazar. Kapanışta kullanıcı adı büyük harflerle görünür ve sesli videolarda "İçini Gör'ü takip et!" denir.
+- Dosya adı: `<YYYY-MM-DD> Fig N <Konu>.mp4`. Sesli videolarda sona ` (sesli)` eklenir.
+
 ## Klasörler
 | Yol | Ne |
 |---|---|
