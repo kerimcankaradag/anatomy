@@ -55,7 +55,7 @@ def make(spec, work):
     res = []
     for i, (disp, say) in enumerate(scene_texts(spec)):
         mp3 = os.path.join(work, f"vo{i:02d}.mp3"); alj = os.path.join(work, f"vo{i:02d}.json")
-        al = tts_client.tts(vid, say, mp3, alj, speed=v.get("speed", 1.05))
+        al = tts_client.tts(vid, say, mp3, alj, speed=v.get("speed", 1.05), model_id=v.get("model_id", "eleven_multilingual_v2"), language_code=v.get("language_code", "tr"))
         dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3]))
         speech_end = max(al["character_end_times_seconds"]) if al["character_end_times_seconds"] else dur
         times = match(disp.split(), spoken_words(al))
